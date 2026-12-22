@@ -101,24 +101,31 @@ export default function DocumentsPage() {
   }, [searchQuery, searchOpen])
 
   const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
+    // getSession reads the saved login locally, so a slow network can't bounce you to /login
+    const { data: { session } } = await supabase.auth.getSession()
+    const user = session?.user
     if (!user) {
       router.push('/login')
       return
     }
 
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('approved, is_admin')
       .eq('id', user.id)
       .single()
+
+    // Network/database hiccup: stay put, don't sign anyone out
+    if (profileError && !profile) {
+      console.error('profile check failed', profileError.message)
+      return
+    }
 
     if (!profile || !profile.approved) {
       await supabase.auth.signOut()
       router.push('/login')
       return
     }
-
     setIsAdmin(profile.is_admin)
     setUser(user)
     setThemeResolved(true)

@@ -30,14 +30,16 @@ export default function QuizPage() {
   const [result, setResult] = useState<Result | null>(null);
   const [shown, setShown] = useState(0);
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
   const [history, setHistory] = useState<any[]>([]);
 
   const load = async () => {
     const { data } = await supabase.from('reference_docs').select('id,title').order('created_at', { ascending: false });
     setDocs(data ?? []);
-    const { data: u } = await supabase.auth.getUser();
-    if (!u.user) return router.push('/login');
-    const { data: p } = await supabase.from('profiles').select('is_admin').eq('id', u.user.id).single();
+    const { data: sess } = await supabase.auth.getSession();
+    const uid = sess.session?.user.id;
+    if (!uid) return router.push('/login');
+    const { data: p } = await supabase.from('profiles').select('is_admin').eq('id', uid).single();
     setIsAdmin(!!p?.is_admin);
     const { data: h } = await supabase
       .from('quiz_attempts')
@@ -63,11 +65,18 @@ export default function QuizPage() {
      return j;
   };
 
-  const start = async () => {
+    const start = async () => {
     if (!doc) return;
     setErr(''); setStage('loading');
     try {
-      const j = await call('/api/quiz/start', { docId: doc.id, level, count });
+      const key = `quizSeen:${doc.id}:${level}`;
+      let seen: string[] = [];
+      try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+      const j = await call('/api/quiz/start', { docId: doc.id, level, count, seen });
+      try {
+        const ids = j.questions.map((x: Q) => x.id);
+        localStorage.setItem(key, JSON.stringify(j.cycleReset ? ids : [...seen, ...ids]));
+      } catch {}
       setQs(j.questions); setAnswers({}); setI(0); setStage('quiz');
     } catch (e: any) { setErr(e.message); setStage('setup'); }
   };
@@ -95,6 +104,18 @@ export default function QuizPage() {
     setErr(''); load();
   };
 
+    const importQs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f || !doc) return;
+    setErr(''); setInfo('');
+    try {
+      const j = await call('/api/quiz/import', { docId: doc.id, text: await f.text() });
+      const c = j.counts;
+      setInfo(`Imported ${j.total} questions (beginner ${c.beginner}, intermediate ${c.intermediate}, advanced ${c.advanced}).` +
+        (j.skipped?.length ? ` Skipped ${j.skipped.length}: ${j.skipped.slice(0, 2).join('; ')}` : ''));
+    } catch (e: any) { setErr(e.message); }
+  };
   // count-up for the score ring
   useEffect(() => {
     if (!result) return;
@@ -131,11 +152,20 @@ export default function QuizPage() {
               </button>
             ))}
           </div>
-          {isAdmin && (
+                    {isAdmin && (
             <label className={s.upload}>
               + Add handout (PDF)
               <input type="file" accept="application/pdf" hidden onChange={upload} />
             </label>
+          )}
+          {isAdmin && (
+            <>
+              <label className={s.upload} style={{ opacity: doc ? 1 : 0.5 }}>
+                {doc ? `+ Import questions for "${doc.title}" (.txt)` : '+ Import questions (choose a handout first)'}
+                <input type="file" accept=".txt,text/plain" hidden disabled={!doc} onChange={importQs} />
+              </label>
+              {info && <p className={s.sub}>{info}</p>}
+            </>
           )}
 
           <h2 className={s.h2}>2. Level</h2>
