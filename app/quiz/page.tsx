@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabase'
 import s from './quiz.module.css';
 
-type Doc = { id: string; title: string };
+type Doc = { id: string; title: string; category?: string };
 type Q = { id: string; q: string; options: string[]; topic: string };
 type Review = { id: string; q: string; options: string[]; pick: number | null; answer: number; explanation: string; ok: boolean };
 type Result = { score: number; total: number; pct: number; remark: string; weak: string[]; review: Review[] };
@@ -14,6 +14,9 @@ const LEVELS = [
   { k: 'intermediate', label: 'Intermediate', emoji: '🔥', note: 'Apply what you know' },
   { k: 'advanced', label: 'Advanced', emoji: '🚀', note: 'Tricky, multi-step' },
 ];
+// To add a category later, just add its name to this list.
+const CATEGORIES = ['Anatomy', 'Chemistry'];
+const NONE = 'Uncategorised';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export default function QuizPage() {
@@ -31,10 +34,12 @@ export default function QuizPage() {
   const [shown, setShown] = useState(0);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
+  const [cat, setCat] = useState('All');
+  const [newCat, setNewCat] = useState(CATEGORIES[0]);
   const [history, setHistory] = useState<any[]>([]);
 
   const load = async () => {
-    const { data } = await supabase.from('reference_docs').select('id,title').order('created_at', { ascending: false });
+    const { data } = await supabase.from('reference_docs').select('id,title,category').order('created_at', { ascending: false });
     setDocs(data ?? []);
     const { data: sess } = await supabase.auth.getSession();
     const uid = sess.session?.user.id;
@@ -65,7 +70,7 @@ export default function QuizPage() {
      return j;
   };
 
-    const start = async () => {
+  const start = async () => {
     if (!doc) return;
     setErr(''); setStage('loading');
     try {
@@ -99,12 +104,12 @@ export default function QuizPage() {
     const up = await supabase.storage.from('reference').upload(path, f, { contentType: 'application/pdf' });
     if (up.error) return setErr(up.error.message);
     const { data: u } = await supabase.auth.getUser();
-    const ins = await supabase.from('reference_docs').insert({ title, file_path: path, uploaded_by: u.user!.id });
+    const ins = await supabase.from('reference_docs').insert({ title, file_path: path, uploaded_by: u.user!.id, category: newCat });
     if (ins.error) return setErr(ins.error.message);
     setErr(''); load();
   };
 
-    const importQs = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const importQs = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = '';
     if (!f || !doc) return;
@@ -116,6 +121,31 @@ export default function QuizPage() {
         (j.skipped?.length ? ` Skipped ${j.skipped.length}: ${j.skipped.slice(0, 2).join('; ')}` : ''));
     } catch (e: any) { setErr(e.message); }
   };
+
+  const setDocCategory = async (c: string) => {
+    if (!doc) return;
+    setErr('');
+    try {
+      await call('/api/quiz/manage', { action: 'setCategory', docId: doc.id, category: c });
+      setDoc({ ...doc, category: c });
+      load();
+    } catch (e: any) { setErr(e.message); }
+  };
+
+  const deleteDoc = async () => {
+    if (!doc) return;
+    if (!window.confirm(`Delete "${doc.title}" with all its questions and scores? This cannot be undone.`)) return;
+    setErr(''); setInfo('');
+    try {
+      await call('/api/quiz/manage', { action: 'delete', docId: doc.id });
+      setDoc(null);
+      load();
+    } catch (e: any) { setErr(e.message); }
+  };
+
+  const shownDocs = docs.filter((d) => cat === 'All' || (d.category || NONE) === cat);
+  const catChips = ['All', ...CATEGORIES, NONE];
+
   // count-up for the score ring
   useEffect(() => {
     if (!result) return;
@@ -144,15 +174,30 @@ export default function QuizPage() {
           {err && <p className={s.err}>{err}</p>}
 
           <h2 className={s.h2}>1. Handout</h2>
+          <div className={s.pills} style={{ marginBottom: 12 }}>
+            {catChips.map((c) => (
+              <button key={c} className={`${s.pill} ${cat === c ? s.on : ''}`} onClick={() => setCat(c)}>{c}</button>
+            ))}
+          </div>
           <div className={s.docs}>
             {docs.length === 0 && <p className={s.sub}>No handouts yet. An admin needs to upload one.</p>}
-            {docs.map((d) => (
+            {docs.length > 0 && shownDocs.length === 0 && <p className={s.sub}>Nothing in {cat} yet.</p>}
+            {shownDocs.map((d) => (
               <button key={d.id} className={`${s.doc} ${doc?.id === d.id ? s.on : ''}`} onClick={() => setDoc(d)}>
                 <span className={s.docIcon}>📄</span>{d.title}
               </button>
             ))}
           </div>
-                    {isAdmin && (
+          {isAdmin && (
+            <div style={{ marginTop: 10 }}>
+              <span className={s.sub}>New handouts go to: </span>
+              <select value={newCat} onChange={(e) => setNewCat(e.target.value)}
+                style={{ background: '#0a1a12', color: '#e8f1ea', border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '6px 10px' }}>
+                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </div>
+          )}
+          {isAdmin && (
             <label className={s.upload}>
               + Add handout (PDF)
               <input type="file" accept="application/pdf" hidden onChange={upload} />
@@ -165,6 +210,18 @@ export default function QuizPage() {
                 <input type="file" accept=".txt,text/plain" hidden disabled={!doc} onChange={importQs} />
               </label>
               {info && <p className={s.sub}>{info}</p>}
+              {doc && (
+                <div style={{ marginTop: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <select value={doc.category || NONE} onChange={(e) => setDocCategory(e.target.value)}
+                    style={{ background: '#0a1a12', color: '#e8f1ea', border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '8px 10px' }}>
+                    {[...CATEGORIES, NONE].map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <button onClick={deleteDoc}
+                    style={{ padding: '8px 14px', borderRadius: 10, border: '1px solid rgba(239,68,68,.5)', background: 'rgba(239,68,68,.15)', color: '#fecaca', cursor: 'pointer' }}>
+                    🗑 Delete this handout
+                  </button>
+                </div>
+              )}
             </>
           )}
 
@@ -205,7 +262,7 @@ export default function QuizPage() {
       {stage === 'loading' && (
         <section className={`${s.panel} ${s.center}`}>
           <div className={s.spinner} />
-          <p className={s.sub}>{qs.length ? 'Marking your answers…' : 'Reading the handout and writing questions. The first run takes up to 30 seconds.'}</p>
+          <p className={s.sub}>{qs.length ? 'Marking your answers…' : 'Picking your questions…'}</p>
         </section>
       )}
 
