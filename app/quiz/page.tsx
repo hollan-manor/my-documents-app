@@ -14,7 +14,7 @@ const LEVELS = [
   { k: 'intermediate', label: 'Intermediate', emoji: '🔥', note: 'Apply what you know' },
   { k: 'advanced', label: 'Advanced', emoji: '🚀', note: 'Tricky, multi-step' },
 ];
-const LETTERS = ['A', 'B', 'C', 'D'];
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export default function QuizPage() {
   const router = useRouter();

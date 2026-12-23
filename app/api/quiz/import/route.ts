@@ -22,19 +22,20 @@ function parse(raw: string, stamp: string) {
 
   chunks.forEach((c, idx) => {
     const lines = c.split('\n').map((l) => l.trim()).filter((l) => l && l !== '---');
-    const firstOpt = lines.findIndex((l) => /^[A-D][).:]\s*\S/.test(l));
+    const firstOpt = lines.findIndex((l) => /^A[).:]\s*\S/.test(l));
     if (firstOpt < 1) return void problems.push(`Question ${idx + 1}: no options found`);
 
     const opts: string[] = [];
     for (const l of lines.slice(firstOpt)) {
-      const m = l.match(/^([A-D])[).:]\s*(.+)$/);
-      if (m && opts.length < 4 && 'ABCD'.indexOf(m[1]) === opts.length) opts.push(m[2].trim());
+      const m = l.match(/^([A-F])[).:]\s*(.+)$/);
+      if (m && opts.length < 6 && 'ABCDEF'.indexOf(m[1].toUpperCase()) === opts.length) opts.push(m[2].trim());
     }
-    const ans = c.match(/^\s*ANSWER\s*[:\-]\s*\(?([A-D])/im);
+    // accepts "ANSWER: B" and "Correct answer: E - explanation"
+    const ansLine = c.match(/^\s*(?:CORRECT\s+ANSWER|ANSWER)\s*[:\-]\s*\(?([A-F])\)?\s*[\u2014\u2013\-:.]*\s*(.*)$/im);
     if (opts.length < 2) return void problems.push(`Question ${idx + 1}: needs at least 2 options`);
-    if (!ans) return void problems.push(`Question ${idx + 1}: no ANSWER line`);
-    const answer = 'ABCD'.indexOf(ans[1].toUpperCase());
-    if (answer >= opts.length) return void problems.push(`Question ${idx + 1}: ANSWER points to a missing option`);
+    if (!ansLine) return void problems.push(`Question ${idx + 1}: no ANSWER / Correct answer line`);
+    const answer = 'ABCDEF'.indexOf(ansLine[1].toUpperCase());
+    if (answer >= opts.length) return void problems.push(`Question ${idx + 1}: answer points to a missing option`);
 
     const why = c.match(/^\s*(?:WHY|EXPLANATION)\s*:\s*(.+)$/im);
     const topic = c.match(/^\s*TOPIC\s*:\s*(.+)$/im);
@@ -46,7 +47,7 @@ function parse(raw: string, stamp: string) {
       q: lines.slice(0, firstOpt).join(' '),
       options: opts,
       answer,
-      explanation: why ? why[1].trim() : '',
+      explanation: why ? why[1].trim() : (ansLine[2] || '').trim(),
       topic: topic ? topic[1].trim() : 'General',
     };
     const targets = lvl && LEVELS.includes(lvl) ? [lvl] : LEVELS;
