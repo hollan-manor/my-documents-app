@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '../lib/supabase'
-import { MoreVertical, Eye, Download, Trash2, ChevronDown, LogOut, Share2, Send, Inbox, Search, Info, MessageCircle, Bot, GraduationCap } from 'lucide-react'
+import { MoreVertical, Eye, Download, Trash2, ChevronDown, LogOut, Share2, Send, Inbox, Search, Info, MessageCircle, Bot, GraduationCap, X } from 'lucide-react'
 import SideDecor from '../components/SideDecor'
 
 const CATEGORIES = ['Personal', 'Work', 'Finance', 'Education', 'Health', 'Legal', 'Audio', 'Video', 'Other']
