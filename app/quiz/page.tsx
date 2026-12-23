@@ -10,9 +10,9 @@ type Review = { id: string; q: string; options: string[]; pick: number | null; a
 type Result = { score: number; total: number; pct: number; remark: string; weak: string[]; review: Review[] };
 
 const LEVELS = [
-  { k: 'beginner', label: 'Beginner', emoji: '🌱', note: 'Key terms and facts' },
-  { k: 'intermediate', label: 'Intermediate', emoji: '🔥', note: 'Apply what you know' },
-  { k: 'advanced', label: 'Advanced', emoji: '🚀', note: 'Tricky, multi-step' },
+    { k: 'beginner', label: 'Beginner', emoji: '🌱', note: '20 questions', count: 20 },
+  { k: 'intermediate', label: 'Intermediate', emoji: '🔥', note: '40 questions', count: 40 },
+  { k: 'advanced', label: 'Advanced', emoji: '🚀', note: '60 questions', count: 60 },
 ];
 // To add a category later, just add its name to this list.
 const CATEGORIES = ['Anatomy', 'Chemistry'];
@@ -26,7 +26,6 @@ export default function QuizPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [doc, setDoc] = useState<Doc | null>(null);
   const [level, setLevel] = useState('beginner');
-  const [count, setCount] = useState(10);
   const [qs, setQs] = useState<Q[]>([]);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number | null>>({});
@@ -70,10 +69,11 @@ export default function QuizPage() {
      return j;
   };
 
-  const start = async () => {
+    const start = async () => {
     if (!doc) return;
     setErr(''); setStage('loading');
     try {
+      const count = LEVELS.find((l) => l.k === level)!.count;
       const key = `quizSeen:${doc.id}:${level}`;
       let seen: string[] = [];
       try { seen = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
@@ -233,13 +233,6 @@ export default function QuizPage() {
                 <b>{l.label}</b>
                 <small>{l.note}</small>
               </button>
-            ))}
-          </div>
-
-          <h2 className={s.h2}>3. Length</h2>
-          <div className={s.pills}>
-            {[5, 10, 15].map((n) => (
-              <button key={n} className={`${s.pill} ${count === n ? s.on : ''}`} onClick={() => setCount(n)}>{n} questions</button>
             ))}
           </div>
 
