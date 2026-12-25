@@ -416,7 +416,7 @@ export default function DocumentsPage() {
     <div className="h-screen flex flex-col" style={bgStyle}>
       <SideDecor />
 
-      <div className="relative z-40shrink-0 flex items-center justify-between px-4 md:px-6 py-4 border-b border-white/10 bg-white/10 backdrop-blur-lg">
+      <div className="relative z-40 shrink-0 flex items-center justify-between px-4 md:px-6 py-4 border-b border-white/10 bg-white/10 backdrop-blur-lg">
         <div className="flex items-center gap-2 md:gap-3">
           <button
             onClick={() => fileInputRef.current.click()}
