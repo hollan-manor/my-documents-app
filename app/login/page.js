@@ -98,7 +98,7 @@ export default function LoginPage() {
     <div
       className="min-h-screen flex items-center justify-center px-4"
       style={{
-        backgroundImage: "url('/triangles-bg.svg')",
+        backgroundImage: "url('/circuit-bg.svg')",
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}

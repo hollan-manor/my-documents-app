@@ -42,7 +42,7 @@ export default function RootLayout({
                   var isSpecial = sessionStorage.getItem('specialTheme') === 'true';
                   document.documentElement.style.setProperty(
                     '--bg-image',
-                    isSpecial ? "url('/circuit-bg.svg')" : "url('/triangles-bg.svg')"
+                    isSpecial ? "url('/circuit-bg.svg')" : "url('/circuit-bg.svg')"
                   );
                 } catch (e) {}
               })();

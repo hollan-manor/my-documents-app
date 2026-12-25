@@ -79,7 +79,7 @@ export default function InboxPage() {
     if (typeof window === 'undefined') return
     document.documentElement.style.setProperty(
       '--bg-image',
-      isSpecialAdmin ? "url('/circuit-bg.svg')" : "url('/triangles-bg.svg')"
+      isSpecialAdmin ? "url('/circuit-bg.svg')" : "url('/circuit-bg.svg')"
     )
   }, [isSpecialAdmin])
 

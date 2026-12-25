@@ -20,6 +20,7 @@ export default function DocumentsPage() {
   const [files, setFiles] = useState([])
   const [isAdmin, setIsAdmin] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false)
   const [user, setUser] = useState(null)
   const [activeCategory, setActiveCategory] = useState('Personal')
   const [openMenuId, setOpenMenuId] = useState(null)
@@ -66,7 +67,7 @@ export default function DocumentsPage() {
     if (typeof window === 'undefined') return
     document.documentElement.style.setProperty(
       '--bg-image',
-      isSpecialAdmin ? "url('/circuit-bg.svg')" : "url('/triangles-bg.svg')"
+      isSpecialAdmin ? "url('/circuit-bg.svg')" : "url('/circuit-bg.svg')"
     )
   }, [isSpecialAdmin])
 
@@ -82,6 +83,7 @@ export default function DocumentsPage() {
     const closeMenus = () => {
       setOpenMenuId(null)
       setCategoryMenuOpen(false)
+      setToolsMenuOpen(false)
       setSearchMenuId(null)
     }
     window.addEventListener('click', closeMenus)
@@ -440,27 +442,51 @@ export default function DocumentsPage() {
             <MessageCircle size={18} />
             {hasUnreadMessages && <span className="absolute top-1.5 right-1.5 w-3 h-3 rounded-full bg-red-600 border-2 border-slate-900" />}
           </button>
+                      <div className="hidden md:flex items-center gap-2 md:gap-3">
             <button
-            onClick={() => { window.location.href = '/assistant' }}
-            title="Assistant"
-            className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
-          >
-            <Bot size={18} />
-          </button>
-                    <button
-            onClick={() => router.push('/quiz')}
-            title="Quiz"
-            className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
-          >
-            <GraduationCap size={18} />
-          </button>
-                    <button
-            onClick={() => router.push('/reference')}
-            title="Reference"
-            className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
-          >
-            <PlayCircle size={18} />
-          </button>
+              onClick={() => { window.location.href = '/assistant' }}
+              title="Assistant"
+              className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <Bot size={18} />
+            </button>
+            <button
+              onClick={() => router.push('/quiz')}
+              title="Quiz"
+              className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <GraduationCap size={18} />
+            </button>
+            <button
+              onClick={() => router.push('/reference')}
+              title="Reference"
+              className="w-10 h-10 md:w-11 md:h-11 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20 hover:bg-white/20 transition-all"
+            >
+              <PlayCircle size={18} />
+            </button>
+          </div>
+          <div className="relative z-30 md:hidden">
+            <button
+              onClick={(e) => { e.stopPropagation(); setToolsMenuOpen((v) => !v) }}
+              title="More"
+              className="w-10 h-10 flex items-center justify-center rounded-xl text-white bg-white/10 border border-white/20"
+            >
+              <MoreVertical size={18} />
+            </button>
+            {toolsMenuOpen && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute left-0 top-12 z-[100] w-44 rounded-xl bg-slate-900/95 border border-white/20 shadow-xl p-1"
+              >
+                <button onClick={() => { window.location.href = '/assistant' }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-white/10 text-left"><Bot size={16} /> Assistant</button>
+                <button onClick={() => router.push('/quiz')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-white/10 text-left"><GraduationCap size={16} /> Quiz</button>
+                <button onClick={() => router.push('/reference')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-white/10 text-left"><PlayCircle size={16} /> Reference</button>
+                {isAdmin && (
+                  <button onClick={() => router.push('/admin')} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-white hover:bg-white/10 text-left">⚙️ Admin</button>
+                )}
+              </div>
+            )}
+          </div>
           <button
             onClick={() => setSearchOpen(true)}
             title="Search"

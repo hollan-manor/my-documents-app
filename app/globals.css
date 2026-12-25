@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --bg-image: url('/triangles-bg.svg');
+  --bg-image: url('/circuit-bg.svg');
 }
 
 :root {
