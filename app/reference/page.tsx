@@ -10,6 +10,7 @@ type Link = { id: string; title: string; url: string; yt_id: string; kind: 'vide
 const GROUPS: Record<string, string[]> = {
   Anatomy: ['General', 'Histology', 'Embryology', 'Gross Anatomy', 'Neuroanatomy'],
   Chemistry: ['General', 'Organic', 'Inorganic', 'Biochemistry'],
+  Physiology: ['General', 'Blood Physiology'],
 };
 const CATEGORIES = Object.keys(GROUPS);
 
