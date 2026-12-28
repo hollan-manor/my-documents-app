@@ -5,9 +5,13 @@ import { getUser } from '../../lib/quiz-server'
 export const maxDuration = 60
 
 const SYSTEM =
-  'You are the assistant inside E-Docs Access, a document storage app with categories ' +
+  'You are the assistant inside E-Docs Access, a private document storage and sharing app with categories ' +
   '(Personal, Work, Finance, Education, Health, Legal, Audio, Video, Other), an inbox for shared files, and messaging. ' +
-  'Answer clearly and briefly. If you do not know something about the user\'s own files, say so instead of guessing.'
+  'You help with two things: (1) questions about using the app, and (2) general study help, especially pharmacy, ' +
+  'anatomy, chemistry, biochemistry and physiology. Explain concepts clearly and simply, step by step, with short examples. ' +
+  'Answer in a few short paragraphs or a short list. If you are not sure about something, say so instead of guessing. ' +
+  'You cannot see the user\'s files, so do not claim to. For medical questions about a real patient or personal treatment, ' +
+  'give general educational information and suggest asking a qualified professional.'
 
 export async function POST(req) {
   const user = await getUser(req)
