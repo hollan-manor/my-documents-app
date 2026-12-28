@@ -91,7 +91,8 @@ export default function AssistantPage() {
             <p className="text-white/60 text-center mt-10">Ask me anything about using your documents.</p>
           )}
           {messages.map((m, i) => (
-                          <div
+            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
                 className={`max-w-[85%] px-4 py-3 rounded-2xl text-white ${
                   m.role === 'user'
                     ? 'bg-gradient-to-r from-indigo-500 to-pink-500 whitespace-pre-wrap'
@@ -104,6 +105,7 @@ export default function AssistantPage() {
                   <ReactMarkdown remarkPlugins={[remarkGfm]} components={MD}>{m.content}</ReactMarkdown>
                 )}
               </div>
+            </div>
           ))}
           {busy && <p className="text-white/60 text-sm">Thinking...</p>}
           {err && <p className="text-red-300 text-sm bg-red-900/30 rounded-lg px-3 py-2">{err}</p>}
